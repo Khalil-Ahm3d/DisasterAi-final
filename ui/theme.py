@@ -42,6 +42,13 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], 
   box-shadow:0 1px 2px rgba(25,45,55,.035);}
 [data-testid="stMetricLabel"] * {color: var(--muted) !important; font-size:13px !important;}
 [data-testid="stMetricValue"] * {color: var(--teal-dark) !important; font-weight:700;}
+[data-testid="stMetricLabel"] *, [data-testid="stMetricValue"] * {white-space: normal !important; overflow: visible !important;
+  text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.25 !important;}
+[data-testid="stMetricValue"] {font-size: clamp(20px, 2vw, 28px) !important;}
+[data-testid="stRadio"] label p, [data-testid="stToggle"] label p {white-space: normal;}
+[data-testid="stHorizontalBlock"] {gap: 0.9rem;}
+[data-testid="stElementContainer"] {max-width: 100%;}
+.dl-hero {clear: both;}
 .stButton > button {background: var(--teal); color:#fff !important; border:1px solid var(--teal); border-radius:7px; font-weight:600; min-height:40px;}
 .stButton > button:hover {filter: brightness(.92); color:#fff !important;}
 .stButton > button p {color:#fff !important;}
