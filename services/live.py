@@ -1,4 +1,7 @@
 """Combine live weather + river data into assessment inputs."""
+import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+
 from services.flood_service import DATA_SOURCE as RIVER_SOURCE, get_river_outlook
 from services.weather_service import DATA_SOURCE as WEATHER_SOURCE, get_weather
 
@@ -9,17 +12,31 @@ SRC_MANUAL = "User entered"
 SRC_NONE = "Not available"
 
 
-def fetch_live(latitude, longitude, force_refresh=False):
-    """Fetch weather (required) and river outlook (optional). Never raises."""
+DEADLINE_SECONDS = 22  # hard cap so the UI can never wait longer than this
+
+
+def fetch_live(latitude, longitude, force_refresh=False, deadline=DEADLINE_SECONDS):
+    """Fetch weather (required) and river outlook (optional) in parallel. Never raises or hangs."""
     errors, weather, river = [], None, None
+    pool = ThreadPoolExecutor(max_workers=2)
+    fw = pool.submit(get_weather, latitude, longitude, force_refresh)
+    fr = pool.submit(get_river_outlook, latitude, longitude, force_refresh)
+    end = time.monotonic() + deadline
     try:
-        weather = get_weather(latitude, longitude, force_refresh=force_refresh)
+        weather = fw.result(timeout=max(0.1, end - time.monotonic()))
+    except FutureTimeout:
+        errors.append("Live weather timed out. The weather service is slow or unreachable; press Refresh to retry.")
     except (ConnectionError, ValueError) as error:
         errors.append(str(error))
+    except Exception as error:  # unexpected parsing problem: report, do not crash the page
+        errors.append(f"Unexpected weather error: {error}")
     try:
-        river = get_river_outlook(latitude, longitude, force_refresh=force_refresh)
-    except Exception as error:  # defensive: river data is optional
-        river = {"available": False, "condition": "Unknown", "reason": str(error)}
+        river = fr.result(timeout=max(0.1, end - time.monotonic()))
+    except FutureTimeout:
+        river = {"available": False, "condition": "Unknown", "reason": "River data timed out."}
+    except Exception as error:
+        river = {"available": False, "condition": "Unknown", "reason": f"River data unavailable: {error}"}
+    pool.shutdown(wait=False)  # never block on a hung request
     return {"weather": weather, "river": river, "errors": errors}
 
 
