@@ -17,13 +17,15 @@ from utils.pdf_generator import generate_assessment_pdf
 
 st.set_page_config(page_title="DisasterLens AI | Intelligence Centre", page_icon="🌊", layout="wide",
                    initial_sidebar_state="expanded")
-st.markdown(theme.CSS, unsafe_allow_html=True)
+DARK = bool(st.session_state.get("dark_mode", False))
+charts.set_mode(DARK)
+st.markdown(theme.css(DARK), unsafe_allow_html=True)
 
 PAGES = ["Overview", "Risk Assessment", "Data Monitoring", "AI Agents", "Reports"]
 DISCLAIMER = ("DisasterLens AI is an experimental decision-support prototype, not an official flood forecast or "
               "warning service. Its score is illustrative and has not been scientifically validated. Always follow "
               "instructions from official authorities (e.g. PMD, NDMA, provincial disaster-management authorities).")
-PERSISTENT = ("in_rain", "in_river", "in_weather", "manual_ok")
+PERSISTENT = ("in_rain", "in_river", "in_weather", "manual_ok", "dark_mode")
 
 
 def md(html_text):
@@ -31,13 +33,13 @@ def md(html_text):
 
 
 def plot(fig, key):
-    st.plotly_chart(fig, use_container_width=True, key=key, theme=None)
+    st.plotly_chart(fig, use_container_width=True, key=key, theme=None, config={"displayModeBar": False})
 
 
 # ------------------------------------------------------------------ state
 def init_state():
     defaults = {"loc": None, "live": None, "search_results": [], "scan": None, "result": None,
-                "in_rain": 0.0, "in_river": "Unknown", "in_weather": "Unknown", "manual_ok": False}
+                "in_rain": 0.0, "in_river": "Unknown", "in_weather": "Unknown", "manual_ok": False, "dark_mode": False}
     for key, value in defaults.items():
         st.session_state.setdefault(key, value)
     # Keep input values alive on pages where their widgets are not drawn.
@@ -79,6 +81,7 @@ def sidebar():
         md('<div class="dl-brand">🌊 DisasterLens AI</div><div class="dl-muted">Flood-risk intelligence for Pakistan</div>')
         st.write("")
         page = st.radio("Navigation", PAGES, label_visibility="collapsed")
+        st.toggle("Dark mode", key="dark_mode")
         st.divider()
         st.markdown("**Location**")
         mode = st.radio("Location mode", ["Major city", "Search any place"], horizontal=True, label_visibility="collapsed")
