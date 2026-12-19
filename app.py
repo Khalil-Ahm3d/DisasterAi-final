@@ -34,7 +34,19 @@ if _missing:
              "commit, then reboot the app: " + ", ".join(_missing) +
              f". (ui/charts.py is loaded from: {getattr(charts, '__file__', 'unknown')})")
     st.stop()
-DARK = bool(st.session_state.get("dark_mode", False))
+def resolve_dark(mode):
+    """Auto follows the Streamlit/browser theme when the running Streamlit exposes it."""
+    if mode == "Dark":
+        return True
+    if mode == "Light":
+        return False
+    try:
+        return st.context.theme.type == "dark"
+    except Exception:  # older Streamlit: no st.context.theme
+        return False
+
+
+DARK = resolve_dark(st.session_state.get("theme_mode", "Auto"))
 charts.set_mode(DARK)
 st.markdown(theme.css(DARK), unsafe_allow_html=True)
 
@@ -42,7 +54,7 @@ PAGES = ["Overview", "Risk Assessment", "Data Monitoring", "AI Agents", "Reports
 DISCLAIMER = ("DisasterLens AI is an experimental decision-support prototype, not an official flood forecast or "
               "warning service. Its score is illustrative and has not been scientifically validated. Always follow "
               "instructions from official authorities (e.g. PMD, NDMA, provincial disaster-management authorities).")
-PERSISTENT = ("in_rain", "in_river", "in_weather", "manual_ok", "dark_mode")
+PERSISTENT = ("in_rain", "in_river", "in_weather", "manual_ok", "theme_mode")
 
 
 def md(html_text):
@@ -56,7 +68,7 @@ def plot(fig, key):
 # ------------------------------------------------------------------ state
 def init_state():
     defaults = {"loc": None, "live": None, "search_results": [], "scan": None, "result": None,
-                "in_rain": 0.0, "in_river": "Unknown", "in_weather": "Unknown", "manual_ok": False, "dark_mode": False}
+                "in_rain": 0.0, "in_river": "Unknown", "in_weather": "Unknown", "manual_ok": False, "theme_mode": "Auto"}
     for key, value in defaults.items():
         st.session_state.setdefault(key, value)
     # Keep input values alive on pages where their widgets are not drawn.
@@ -98,7 +110,6 @@ def sidebar():
         md('<div class="dl-brand">🌊 DisasterLens AI</div><div class="dl-muted">Flood-risk intelligence for Pakistan</div>')
         st.write("")
         page = st.radio("Navigation", PAGES, label_visibility="collapsed")
-        st.toggle("Dark mode", key="dark_mode")
         st.divider()
         st.markdown("**Location**")
         mode = st.radio("Location mode", ["Major city", "Search any place"], horizontal=True, label_visibility="collapsed")
@@ -141,6 +152,13 @@ def sidebar():
 
 
 # ------------------------------------------------------------------ shared blocks
+def appearance_bar():
+    """Theme selector shown at the top of every page."""
+    _, right = st.columns([5, 3])
+    right.radio("Appearance", ["Auto", "Light", "Dark"], horizontal=True, key="theme_mode",
+                help="Auto follows your browser / Streamlit theme. Light and Dark override it.")
+
+
 def live_banner(loc, live):
     """Errors / stale data / manual-mode explanation shown on pages that use live data."""
     w = live["weather"]
@@ -161,15 +179,15 @@ def refresh_button(loc, key):
 
 def live_metrics(weather):
     cur = weather["current"]
-    m = st.columns(6)
-    m[0].metric("Temperature", f"{cur.get('temperature_2m', 'n/a')} °C")
-    m[1].metric("Humidity", f"{cur.get('relative_humidity_2m', 'n/a')} %")
-    m[2].metric("Wind", f"{cur.get('wind_speed_10m', 'n/a')} km/h")
     past, nxt, prob = (weather["previous_24h_precipitation_mm"], weather["next_24h_precipitation_mm"],
                        weather["peak_probability_next_24h"])
-    m[3].metric("Rain, past 24 h", "n/a" if past is None else f"{past:.1f} mm")
-    m[4].metric("Rain, next 24 h", "n/a" if nxt is None else f"{nxt:.1f} mm")
-    m[5].metric("Peak chance of rain", "n/a" if prob is None else f"{prob:.0f} %")
+    top, bottom = st.columns(3), st.columns(3)
+    top[0].metric("Temperature", f"{cur.get('temperature_2m', 'n/a')} °C")
+    top[1].metric("Humidity", f"{cur.get('relative_humidity_2m', 'n/a')} %")
+    top[2].metric("Wind", f"{cur.get('wind_speed_10m', 'n/a')} km/h")
+    bottom[0].metric("Rain, past 24 h", "n/a" if past is None else f"{past:.1f} mm")
+    bottom[1].metric("Rain, next 24 h", "n/a" if nxt is None else f"{nxt:.1f} mm")
+    bottom[2].metric("Peak chance of rain", "n/a" if prob is None else f"{prob:.0f} %")
 
 
 def run_assessment(loc, live):
@@ -439,6 +457,7 @@ def page_method():
 # ------------------------------------------------------------------ main
 init_state()
 page = sidebar()
+appearance_bar()
 loc = st.session_state.loc
 live = ensure_live(loc) if loc else None
 
