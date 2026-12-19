@@ -68,11 +68,11 @@ def search_locations(query, count=8, prefer_country="PK"):
         raise ValueError("Please provide a valid place name.")
     params = {"name": str(query).strip(), "count": count, "language": "en", "format": "json"}
     try:
-        resp = session.get(GEOCODING_URL, params=params, timeout=(10, 25))
+        resp = session.get(GEOCODING_URL, params=params, timeout=(http_client.CONNECT_TIMEOUT, http_client.READ_TIMEOUT))
         resp.raise_for_status()
         results = resp.json().get("results") or []
     except requests.RequestException as error:
-        raise ConnectionError(f"Location service connection failed: {error}") from error
+        raise ConnectionError(f"Location search failed: {http_client.describe_request_error(error, 'location service')}") from error
     if not results:
         raise ValueError(f"No matching location found for '{query}'.")
 
@@ -111,13 +111,27 @@ def _window(times, values, start_excl, end_incl):
 
 
 def get_weather(latitude, longitude, force_refresh=False):
-    """Fetch current weather, past-24 h and next-48 h precipitation for a point."""
+    """Fetch current weather, past-24 h and next-48 h precipitation for a point.
+
+    Cached for 10 minutes. If the live service fails, the last good result is
+    returned flagged with stale=True; with no earlier data the error is raised.
+    """
     key = ("weather", round(float(latitude), 3), round(float(longitude), 3))
     if not force_refresh:
         cached = http_client.cache_get(key)
         if cached:
             return cached
+    try:
+        return http_client.cache_set(key, _download_weather(latitude, longitude))
+    except (ConnectionError, ValueError) as error:
+        stale = http_client.cache_get_stale(key)
+        if stale:
+            value, age = stale
+            return {**value, "stale": True, "stale_age_minutes": int(age // 60), "stale_reason": str(error)}
+        raise
 
+
+def _download_weather(latitude, longitude):
     params = {
         "latitude": latitude, "longitude": longitude,
         "current": "temperature_2m,relative_humidity_2m,precipitation,rain,weather_code,wind_speed_10m",
@@ -126,11 +140,11 @@ def get_weather(latitude, longitude, force_refresh=False):
         "past_days": 1, "forecast_days": 3, "timezone": "auto",
     }
     try:
-        resp = session.get(WEATHER_URL, params=params, timeout=(10, 40))
+        resp = session.get(WEATHER_URL, params=params, timeout=(http_client.CONNECT_TIMEOUT, http_client.READ_TIMEOUT))
         resp.raise_for_status()
         data = resp.json()
     except requests.RequestException as error:
-        raise ConnectionError(f"Weather service connection failed: {error}") from error
+        raise ConnectionError(f"Live weather unavailable: {http_client.describe_request_error(error)}") from error
     except ValueError as error:
         raise ConnectionError("Weather service returned an unreadable response.") from error
 
@@ -189,4 +203,4 @@ def get_weather(latitude, longitude, force_refresh=False):
         "retrieved_at": datetime.now().astimezone().isoformat(),
         "data_source": DATA_SOURCE,
     }
-    return http_client.cache_set(key, result)
+    return result
