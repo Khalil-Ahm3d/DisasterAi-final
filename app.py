@@ -1,8 +1,16 @@
 """DisasterLens AI v2.1: live flood-risk assessment and preparedness dashboard (Streamlit)."""
+import importlib
 import json
+import sys
 from datetime import datetime
 
 import streamlit as st
+
+# Streamlit Cloud can keep an older copy of local modules in memory after a git update.
+# Reload the stateless UI modules so the files on disk are always the ones used.
+for _name in ("ui.theme", "ui.charts"):
+    if _name in sys.modules:
+        importlib.reload(sys.modules[_name])
 
 from agents.workflow import DisasterLensWorkflow
 from services.cities import city_dicts
@@ -17,6 +25,15 @@ from utils.pdf_generator import generate_assessment_pdf
 
 st.set_page_config(page_title="DisasterLens AI | Intelligence Centre", page_icon="🌊", layout="wide",
                    initial_sidebar_state="expanded")
+
+# Clear message instead of a cryptic crash if a file in the repo is out of date.
+_missing = [n for n, ok in (("ui/charts.py: set_mode", hasattr(charts, "set_mode")),
+                            ("ui/theme.py: css", hasattr(theme, "css"))) if not ok]
+if _missing:
+    st.error("Some files in your GitHub repo are older than app.py. Replace these with the latest versions, "
+             "commit, then reboot the app: " + ", ".join(_missing) +
+             f". (ui/charts.py is loaded from: {getattr(charts, '__file__', 'unknown')})")
+    st.stop()
 DARK = bool(st.session_state.get("dark_mode", False))
 charts.set_mode(DARK)
 st.markdown(theme.css(DARK), unsafe_allow_html=True)
