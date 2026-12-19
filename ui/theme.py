@@ -1,29 +1,78 @@
-"""Visual theme: palette, CSS and small HTML helpers (all dynamic text is escaped)."""
+"""Light, teal 'Intelligence Centre' theme (matches the original prototype's look).
+
+The CSS forces a light appearance so the app looks the same even when the
+visitor's browser or Streamlit theme is dark. Dynamic text is always escaped.
+"""
 import html
 
-NAVY, BLUE, TEAL = "#1E293B", "#2563EB", "#0F766E"
-LEVEL_COLORS = {"Low": "#15803D", "Moderate": "#CA8A04", "High": "#EA580C", "Very High": "#B91C1C"}
-LEVEL_BG = {"Low": "#DCFCE7", "Moderate": "#FEF9C3", "High": "#FFEDD5", "Very High": "#FEE2E2"}
-CONF_COLORS = {"Higher": "#15803D", "Limited": "#CA8A04", "Low": "#B91C1C"}
+LEVEL_COLORS = {"Low": "#2F7D5B", "Moderate": "#B7791F", "High": "#D9772B", "Very High": "#B54747"}
+LEVEL_BG = {"Low": "#E6F4EC", "Moderate": "#FBF1DA", "High": "#FDEBDD", "Very High": "#F8E3E3"}
+CONF_COLORS = {"Higher": "#2F7D5B", "Limited": "#B7791F", "Low": "#B54747"}
+TEAL, TEAL_DARK, INK, MUTED = "#28766f", "#1f5e59", "#243746", "#657783"
 
 CSS = """
 <style>
-.block-container {padding-top: 1.4rem; padding-bottom: 3rem; max-width: 1250px;}
-.dl-hero {background: linear-gradient(120deg, #1E293B 0%, #0F3D5E 60%, #0F766E 120%); color: #fff;
-  border-radius: 16px; padding: 1.4rem 1.6rem; margin-bottom: 1rem;}
-.dl-hero h1 {font-size: 1.9rem; margin: 0 0 .2rem 0; color: #fff; letter-spacing: -.01em;}
-.dl-hero p {margin: 0; color: #CBD5E1; font-size: 1rem;}
-.dl-chip {display:inline-block; margin-top:.7rem; padding:.18rem .65rem; border-radius:999px;
-  background: rgba(255,255,255,.14); color:#E2E8F0; font-size:.78rem;}
-.dl-card {background:#fff; border:1px solid #E2E8F0; border-radius:14px; padding:1rem 1.2rem; height:100%;}
-.dl-pill {display:inline-block; padding:.25rem .8rem; border-radius:999px; font-weight:700; font-size:.95rem;}
-.dl-small {color:#64748B; font-size:.85rem;}
-.dl-big {font-size:2.6rem; font-weight:800; line-height:1.05;}
-.dl-callout {border-left:5px solid #2563EB; background:#EFF6FF; border-radius:8px; padding:.7rem 1rem; margin:.6rem 0;}
-.dl-warn {border-left:5px solid #CA8A04; background:#FEFCE8; border-radius:8px; padding:.6rem 1rem; margin:.4rem 0; font-size:.92rem;}
-.dl-step {font-weight:700; color:#0F766E; font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; margin-bottom:.2rem;}
-.dl-disclaimer {border-top:1px solid #E2E8F0; margin-top:2rem; padding-top:.8rem; color:#64748B; font-size:.82rem;}
-div[data-testid="stMetric"] {background:#fff; border:1px solid #E2E8F0; border-radius:12px; padding:.6rem .9rem;}
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap');
+:root{--page:#f4f6f5;--surface:#fff;--soft:#edf2f1;--ink:#243746;--muted:#657783;--line:#dce4e2;
+      --teal:#28766f;--teal-dark:#1f5e59;--amber:#b7791f;--red:#b54747;}
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], .main {
+  background: var(--page) !important; color: var(--ink) !important; font-family: 'Source Sans 3', sans-serif !important;}
+[data-testid="stHeader"] {background: var(--page) !important; border-bottom: 1px solid var(--line);}
+[data-testid="stSidebar"], [data-testid="stSidebar"] > div {background:#fff !important; border-right:1px solid var(--line);}
+.block-container {max-width: 1400px; padding-top: 1.6rem; padding-bottom: 2.6rem;}
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5 {color: var(--ink) !important; font-weight: 650; letter-spacing: -.2px;}
+.stApp p, .stApp li, .stApp label, .stApp [data-testid="stMarkdownContainer"] p {color: var(--ink);}
+.stApp [data-testid="stCaptionContainer"], .stApp small {color: var(--muted) !important;}
+[data-testid="stSpinner"] * {color: var(--ink) !important;}
+[data-testid="stMetric"] {background:#fff; border:1px solid var(--line); border-radius:9px; padding:14px 16px;
+  box-shadow:0 1px 2px rgba(25,45,55,.035);}
+[data-testid="stMetricLabel"] * {color: var(--muted) !important; font-size:13px !important;}
+[data-testid="stMetricValue"] * {color: var(--teal-dark) !important; font-weight:700;}
+.stButton > button {background: var(--teal); color:#fff !important; border:1px solid var(--teal); border-radius:7px; font-weight:600; min-height:40px;}
+.stButton > button:hover {background: var(--teal-dark); border-color: var(--teal-dark); color:#fff !important;}
+.stButton > button p {color:#fff !important;}
+.stDownloadButton > button {background:#fff; color: var(--teal-dark) !important; border:1px solid #b9cfca; border-radius:7px; font-weight:600;}
+.stDownloadButton > button p {color: var(--teal-dark) !important;}
+input, textarea {background:#fff !important; color: var(--ink) !important;}
+div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="base-input"] {background:#fff !important; border-color:#cbd6d3 !important;}
+div[data-baseweb="select"] * {color: var(--ink) !important;}
+div[data-baseweb="popover"], div[data-baseweb="popover"] ul, div[data-baseweb="menu"] {background:#fff !important;}
+div[data-baseweb="popover"] li, div[data-baseweb="popover"] li * {color: var(--ink) !important; background:#fff !important;}
+div[data-baseweb="popover"] li:hover, div[data-baseweb="popover"] li[aria-selected="true"] {background: var(--soft) !important;}
+[data-testid="stVerticalBlockBorderWrapper"] {background:#fff;}
+[data-testid="stExpander"] {background:#fff; border:1px solid var(--line); border-radius:8px;}
+hr {border-color: var(--line);}
+.dl-hero {background:#fff; border:1px solid var(--line); border-left:5px solid var(--teal); padding:22px 26px; border-radius:9px;
+  margin-bottom:20px; box-shadow:0 1px 3px rgba(25,45,55,.035);}
+.dl-hero h1 {font-size:30px; margin:0 0 4px 0; color: var(--ink) !important;}
+.dl-hero p {color: var(--muted) !important; font-size:15px; margin:0;}
+.dl-tag {display:inline-block; padding:4px 9px; background:#edf5f2; border:1px solid #d1e3de; color: var(--teal-dark);
+  border-radius:4px; font-size:11px; font-weight:700; letter-spacing:.6px; margin-bottom:10px;}
+.dl-panel {background:#fff; border:1px solid var(--line); border-radius:9px; padding:16px 18px; margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(25,45,55,.025);}
+.dl-panel h3, .dl-panel h4 {color: var(--teal-dark) !important; margin-top:0;}
+.dl-muted {color: var(--muted); font-size:13px;}
+.dl-step {font-weight:700; color: var(--teal); font-size:12px; letter-spacing:.07em; text-transform:uppercase; margin:6px 0 6px 0;}
+.dl-pill {display:inline-block; padding:4px 12px; border-radius:999px; font-weight:700; font-size:14px;}
+.dl-notice {border-radius:8px; padding:10px 14px; margin:8px 0; font-size:14px; border:1px solid; line-height:1.45;}
+.dl-notice.info {background:#edf5f2; border-color:#c9dfd8; color: var(--teal-dark);}
+.dl-notice.warn {background:#fbf1da; border-color:#ecd9a8; color:#7a5413;}
+.dl-notice.error {background:#f8e3e3; border-color:#e8bcbc; color:#8c2f2f;}
+.dl-notice.ok {background:#e6f4ec; border-color:#b9dcc9; color:#1f5e44;}
+.dl-notice b {color: inherit;}
+.agent-node {background:#fff; border:1px solid var(--line); border-top:3px solid var(--teal); border-radius:8px; padding:14px 10px; text-align:center; min-height:130px;}
+.agent-node.failed {border-top-color: var(--red);}
+.agent-node.waiting {border-top-color:#c3cfcc;}
+.agent-number {font-size:23px; color: var(--teal-dark); font-weight:700;}
+.agent-title {font-size:13px; color: var(--ink); font-weight:700;}
+.agent-status {font-size:12px; margin-top:6px; color: var(--teal-dark);}
+.agent-node.failed .agent-status {color: var(--red);} .agent-node.waiting .agent-status {color: var(--muted);}
+table.dl-table {width:100%; border-collapse:collapse; font-size:14px; background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+table.dl-table th {background:#1E293B; color:#fff; text-align:left; padding:8px 10px; font-weight:600; font-size:13px;}
+table.dl-table td {padding:7px 10px; border-top:1px solid var(--line); color: var(--ink);}
+table.dl-table tr:nth-child(even) td {background:#f8fafc;}
+.dl-footer {color: var(--muted); font-size:12px; text-align:center; padding:22px 10px 4px 10px; line-height:1.7;}
+.dl-brand {font-size:20px; font-weight:700; color: var(--teal-dark); margin-bottom:2px;}
 </style>
 """
 
@@ -38,5 +87,35 @@ def pill(text, level=None, color=None, bg=None):
     return f'<span class="dl-pill" style="color:{color};background:{bg}">{esc(text)}</span>'
 
 
+def notice(kind, text, bold=None):
+    """HTML callout (kind: info | warn | error | ok). `text` is escaped."""
+    lead = f"<b>{esc(bold)}</b> " if bold else ""
+    return f'<div class="dl-notice {kind}">{lead}{esc(text)}</div>'
+
+
 def step_label(number, text):
     return f'<div class="dl-step">Step {number} &middot; {esc(text)}</div>'
+
+
+def hero(title, subtitle, tag="DISASTER INTELLIGENCE CENTRE"):
+    return (f'<div class="dl-hero"><span class="dl-tag">{esc(tag)}</span><h1>{esc(title)}</h1>'
+            f'<p>{esc(subtitle)}</p></div>')
+
+
+def html_table(rows, columns=None):
+    """Light-themed table from a list of dicts (dark-mode safe, unlike st.dataframe)."""
+    if not rows:
+        return ""
+    columns = columns or list(rows[0].keys())
+    head = "".join(f"<th>{esc(c)}</th>" for c in columns)
+    body = "".join("<tr>" + "".join(f"<td>{esc('' if r.get(c) is None else r.get(c))}</td>" for c in columns) + "</tr>"
+                   for r in rows)
+    return f'<table class="dl-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+
+
+def agent_node(number, title, status, detail=""):
+    cls = {"completed": "", "failed": "failed"}.get(status, "waiting")
+    label = {"completed": "● Completed", "failed": "● Failed"}.get(status, "○ Waiting")
+    return (f'<div class="agent-node {cls}"><div class="agent-number">{number}</div>'
+            f'<div class="agent-title">{esc(title)}</div><div class="agent-status">{label}</div>'
+            f'<div class="dl-muted">{esc(detail)}</div></div>')
