@@ -28,7 +28,7 @@ def assess_city(city, fetch=fetch_live):
     return row
 
 
-def scan_cities(cities, fetch=fetch_live, workers=6):
+def scan_cities(cities, fetch=fetch_live, workers=4):
     with ThreadPoolExecutor(max_workers=workers) as pool:
         rows = list(pool.map(lambda c: assess_city(c, fetch), cities))
     rows.sort(key=lambda r: (r["score"] is None, -(r["score"] or 0), r["city"]))
