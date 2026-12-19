@@ -80,14 +80,18 @@ def get_river_outlook(latitude, longitude, force_refresh=False):
     params = {"latitude": latitude, "longitude": longitude, "daily": "river_discharge",
               "past_days": HISTORY_DAYS, "forecast_days": 7}
     try:
-        resp = session.get(FLOOD_URL, params=params, timeout=(10, 30))
+        resp = session.get(FLOOD_URL, params=params, timeout=(http_client.CONNECT_TIMEOUT, http_client.READ_TIMEOUT))
         resp.raise_for_status()
         daily = resp.json().get("daily") or {}
         times, values = daily.get("time") or [], daily.get("river_discharge") or []
         if not times or len(times) != len(values):
             return {**unavailable, "reason": "Flood API returned no discharge series."}
     except (requests.RequestException, ValueError) as error:
-        return {**unavailable, "reason": f"Flood API unavailable: {error}"}
+        stale = http_client.cache_get_stale(key)
+        if stale:
+            value, age = stale
+            return {**value, "stale": True, "stale_age_minutes": int(age // 60)}
+        return {**unavailable, "reason": f"River data unavailable: {http_client.describe_request_error(error, 'river-data service')}"}
 
     analysis = classify_river(times, values)
     result = {**unavailable, "available": analysis["condition"] != "Unknown" or any(v is not None for v in values),
